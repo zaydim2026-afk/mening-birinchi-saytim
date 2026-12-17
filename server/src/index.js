@@ -96,6 +96,57 @@ async function sendTelegram(chatId, text) {
   }
 }
 
+/** Mijoz yuborgan chek rasmi admin chatiga file_id orqali qayta yuboriladi. */
+async function sendTelegramPhoto(chatId, fileId, caption) {
+  const { token } = telegramConfig();
+  if (!token || !chatId) return false;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, photo: fileId, caption }),
+    });
+    if (!res.ok) console.warn('[telegram] chek rasmi javob kodi', res.status);
+    return res.ok;
+  } catch (error) {
+    console.warn('[telegram] chek rasmi yuborilmadi:', error.message);
+    return false;
+  }
+}
+
+/**
+ * Chek qaysi buyurtmaga tegishli ekani aniqlanadi:
+ * 1) mijozning telegram_chat_id si, 2) chek izohidagi buyurtma raqami (TB-1052),
+ * 3) faqat bitta to'lov kutilayotgan buyurtma bo'lsa — o'sha.
+ */
+function chekBuyurtmaTop(chatId, izoh = '') {
+  const orders = getDb().orders;
+  const chatOrders = orders.filter((o) => String(o.telegram_chat_id) === String(chatId));
+  if (chatOrders.length) {
+    return chatOrders.find((o) => o.holat === 'tolov_kutilmoqda') || chatOrders[0];
+  }
+  const raqam = String(izoh).toUpperCase().match(/TB-?\s?(\d{2,})/);
+  if (raqam) {
+    const topilgan = orders.find((o) => String(o.raqam).toUpperCase() === `TB-${raqam[1]}`);
+    if (topilgan) return topilgan;
+  }
+  const kutilmoqda = orders.filter((o) => o.holat === 'tolov_kutilmoqda');
+  return kutilmoqda.length === 1 ? kutilmoqda[0] : null;
+}
+
+function chekMatn(order, chatId) {
+  if (!order) {
+    return `🧾 Chek keldi\nBuyurtma topilmadi\nTelegram chat ID: ${chatId}`;
+  }
+  return [
+    '🧾 Chek keldi',
+    `Buyurtma: ${order.raqam}`,
+    `Mijoz: ${order.ism}`,
+    `Telefon: ${order.telefon}`,
+    `Jami: ${order.jami} so'm`,
+  ].join('\n');
+}
+
 /** Admin WhatsApp raqamiga yuboriladigan matn tayyorlanadi (Business API ulanmagan). */
 function notifyWhatsApp(matn) {
   const raqam = String(getDb().settings.whatsapp || '').replace(/\D/g, '');
@@ -182,7 +233,12 @@ function marqueeList() {
     .sort((a, b) => (Number(a.tartib) || 0) - (Number(b.tartib) || 0))
     .map((i) => {
       const product = getProduct(i.product_id);
-      if (!product) return null;
+      if (!product) {
+        // Matnli qator: mahsulotsiz chegirma yozuvi.
+        const matn = String(i.matn ?? '').trim();
+        if (!matn) return null;
+        return { id: i.id, matn, tartib: Number(i.tartib) || 0 };
+      }
       return {
         id: i.id,
         product_id: product.id,
@@ -204,9 +260,11 @@ app.get('/api/marquee', (_req, res) => {
 });
 
 app.get('/api/settings', (_req, res) => {
-  const { banner, yetkazish_narxi, whatsapp, telegram } = getDb().settings;
+  const { banner, yetkazish_narxi, whatsapp, telegram, dokon_nomi, telefon } = getDb().settings;
   res.json({
     banner,
+    dokon_nomi: dokon_nomi || 'TEZ BOZOR',
+    telefon: telefon || '',
     yetkazish_narxi: Number(yetkazish_narxi) || 0,
     whatsapp: whatsapp || '',
     telegram_username: telegram?.username || '',
@@ -239,9 +297,13 @@ app.get('/api/banners', (_req, res) => res.json(bannerList(true)));
 
 /* -------------------------------- kuryerlar ------------------------------ */
 
-/** Kuryer sahifasida ismni tanlash uchun — telefon ko'rsatilmaydi. */
+/** Kuryer sahifasida ismni tanlash uchun — telefon ko'rsatilmaydi, faqat faol kuryerlar. */
 app.get('/api/couriers', (_req, res) => {
-  res.json(listCouriers().map((c) => ({ id: c.id, ism: c.ism })));
+  res.json(
+    listCouriers()
+      .filter((c) => c.faol !== false)
+      .map((c) => ({ id: c.id, ism: c.ism })),
+  );
 });
 
 /** Chek tasdiqlanmagan (to'lov kutilayotgan) buyurtma kuryerga ko'rinmaydi. */
@@ -314,6 +376,37 @@ app.get('/api/orders', (req, res) => {
 });
 
 app.get('/api/order-statuses', (_req, res) => res.json(ORDER_STATUSES));
+
+/* ---------------------------- telegram webhook --------------------------- */
+/* Mijoz @tezyetkaz_qoqon_bot ga chek rasmini yuboradi — rasm adminga uzatiladi. */
+
+app.post('/api/telegram/webhook', (req, res) => {
+  const update = req.body || {};
+  const message = update.message || update.edited_message || {};
+  const chatId = message.chat?.id;
+  const photo = Array.isArray(message.photo) && message.photo.length
+    ? message.photo[message.photo.length - 1].file_id
+    : null;
+  const hujjat =
+    message.document && String(message.document.mime_type || '').startsWith('image/')
+      ? message.document.file_id
+      : null;
+  const fileId = photo || hujjat;
+
+  if (!fileId || !chatId) return res.json({ ok: true });
+
+  const order = chekBuyurtmaTop(chatId, `${message.caption || ''} ${message.text || ''}`);
+  if (order) {
+    order.chek_file_id = fileId;
+    order.chek_at = new Date().toISOString();
+    save();
+  }
+  res.json({ ok: true });
+
+  sendTelegramPhoto(telegramConfig().chatId, fileId, chekMatn(order, chatId)).then((ok) => {
+    if (ok) console.log(`[telegram] chek keldi: ${order ? order.raqam : chatId}`);
+  });
+});
 
 /* ---------------------------------- admin -------------------------------- */
 /* Admin panel parolsiz ochiq (do'kon egasi tanlovi). */
@@ -575,6 +668,21 @@ function marqueeNarx(productId, body) {
 app.post('/api/admin/marquee', (req, res) => {
   const db = getDb();
   const body = req.body || {};
+  const matn = String(body.matn ?? '').trim();
+  // Mahsulot tanlanmasa — qatorga oddiy matn (ticker yozuvi) qo'shiladi.
+  if (!body.product_id && matn) {
+    const marquee = db.settings.marquee;
+    const item = {
+      id: db.nextMarquee || marquee.items.length + 1,
+      matn,
+      tartib: Number(body.tartib) || marquee.items.length + 1,
+      faol: body.faol !== false,
+    };
+    db.nextMarquee = item.id + 1;
+    marquee.items.push(item);
+    save();
+    return res.status(201).json(item);
+  }
   const product = getProduct(body.product_id);
   if (!product) return res.status(400).json({ xato: 'Mahsulot tanlanmadi' });
   marqueeNarx(product.id, body);
@@ -606,6 +714,12 @@ app.patch('/api/admin/marquee/:id', (req, res) => {
   if (!item) return res.status(404).json({ xato: 'Qator mahsuloti topilmadi' });
   if (body.product_id !== undefined && getProduct(body.product_id)) {
     item.product_id = getProduct(body.product_id).id;
+    delete item.matn;
+  }
+  if (body.matn !== undefined) {
+    item.matn = String(body.matn).trim();
+    // Mahsulot tanlanmasa, qator yozuvga aylanadi.
+    if (item.matn && body.product_id === undefined) delete item.product_id;
   }
   marqueeNarx(item.product_id, body);
   if (body.chegirma !== undefined) item.chegirma = Number(body.chegirma) || 0;
@@ -648,6 +762,12 @@ app.patch('/api/admin/settings', (req, res) => {
     t.enabled = Boolean(t.token && t.chatId);
     db.settings.telegram = t;
   }
+  if (body.dokon_nomi !== undefined) {
+    db.settings.dokon_nomi = String(body.dokon_nomi || '').trim() || 'TEZ BOZOR';
+  }
+  if (body.telefon !== undefined) {
+    db.settings.telefon = String(body.telefon || '').replace(/[^\d+]/g, '');
+  }
   if (body.whatsapp !== undefined) db.settings.whatsapp = String(body.whatsapp || '').trim();
   if (body.yetkazish_narxi !== undefined) {
     db.settings.yetkazish_narxi = Math.max(0, Number(body.yetkazish_narxi) || 0);
@@ -660,6 +780,8 @@ app.get('/api/admin/settings', (_req, res) => {
   const s = getDb().settings;
   res.json({
     banner: s.banner,
+    dokon_nomi: s.dokon_nomi || 'TEZ BOZOR',
+    telefon: s.telefon || '',
     marquee: s.marquee || { faol: true, items: [] },
     category_images: s.category_images || {},
     whatsapp: s.whatsapp || '',
@@ -672,6 +794,55 @@ app.get('/api/admin/settings', (_req, res) => {
       token_belirlangan: Boolean(s.telegram?.token || process.env.TELEGRAM_BOT_TOKEN),
     },
   });
+});
+
+/** Bot webhook manzili shu ilovaning o'z URL iga o'rnatiladi. */
+function publicBaseUrl(req) {
+  const aniq = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  if (aniq) return aniq;
+  const suffix = String(process.env.BASE44_PUBLIC_HOST_SUFFIX || '').trim();
+  if (suffix) return `https://3000-${suffix}`;
+  // Admin panel brauzerdan chaqiradi — o'sha sahifaning manzili eng ishonchli.
+  const origin = String(req.headers.origin || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\//.test(origin)) return origin;
+  try {
+    const referer = new URL(String(req.headers.referer || ''));
+    if (referer.origin) return referer.origin;
+  } catch {
+    // referer yo'q — pastdagi host tekshiruvi ishlatiladi
+  }
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
+    .split(',')[0]
+    .trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim();
+  return `${proto}://${host}`;
+}
+
+app.get('/api/admin/telegram-webhook-ornat', async (req, res) => {
+  const { token } = telegramConfig();
+  const url = `${publicBaseUrl(req)}/api/telegram/webhook`;
+  if (!token) {
+    return res.status(400).json({ ok: false, url, xato: 'Telegram bot tokeni topilmadi' });
+  }
+  try {
+    const javob = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, allowed_updates: ['message'] }),
+    });
+    const data = await javob.json().catch(() => ({}));
+    if (!javob.ok || data.ok === false) {
+      return res
+        .status(400)
+        .json({ ok: false, url, xato: data.description || 'Webhook o‘rnatilmadi' });
+    }
+    console.log(`[telegram] webhook o‘rnatildi: ${url}`);
+    return res.json({ ok: true, url });
+  } catch (error) {
+    return res.status(400).json({ ok: false, url, xato: error.message });
+  }
 });
 
 app.post('/api/admin/telegram-test', async (_req, res) => {
