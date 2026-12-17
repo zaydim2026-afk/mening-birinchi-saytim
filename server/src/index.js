@@ -95,6 +95,23 @@ async function sendTelegram(chatId, text) {
     return false;
   }
 }
+/* Eski webhook yo'li — moslik uchun saqlanadi. Yangi yo'l: /api/telegram/webhook */
+app.post('/api/telegram-webhook', async (req, res) => {
+  res.json({ ok: true });
+  const msg = req.body?.message;
+  if (!msg?.chat?.id) return;
+  const { token, chatId } = telegramConfig();
+  if (!token || !chatId) return;
+  if (String(msg.chat.id) === String(chatId)) return;
+  await sendTelegram(chatId, `🧾 Chek keldi\nKimdan: ${msg.from?.first_name || ''} @${msg.from?.username || ''}\n${msg.text || msg.caption || ''}`);
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/copyMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, from_chat_id: msg.chat.id, message_id: msg.message_id }),
+    });
+  } catch {}
+});
 
 /** Mijoz yuborgan chek rasmi admin chatiga file_id orqali qayta yuboriladi. */
 async function sendTelegramPhoto(chatId, fileId, caption) {
