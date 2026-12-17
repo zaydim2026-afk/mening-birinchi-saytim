@@ -95,7 +95,35 @@ async function sendTelegram(chatId, text) {
     return false;
   }
 }
+/* Klient botga yuborgan chekni adminga uzatish */
+app.post('/api/telegram-webhook', async (req, res) => {
+  res.json({ ok: true });
+  const msg = req.body?.message;
+  if (!msg?.chat?.id) return;
+  const { token, chatId } = telegramConfig();
+  if (!token || !chatId) return;
+  if (String(msg.chat.id) === String(chatId)) return;
+  await sendTelegram(chatId, `🧾 Chek keldi\nKimdan: ${msg.from?.first_name || ''} @${msg.from?.username || ''}\n${msg.text || msg.caption || ''}`);
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/copyMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, from_chat_id: msg.chat.id, message_id: msg.message_id }),
+    });
+  } catch {}
+});
 
+app.get('/api/admin/telegram-webhook-ornat', async (req, res) => {
+  const { token } = telegramConfig();
+  if (!token) return res.status(400).json({ xato: 'Token yoq' });
+  const url = `https://${req.get('host')}/api/telegram-webhook`;
+  const r = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  });
+  res.json(await r.json());
+});
 /** Admin WhatsApp raqamiga yuboriladigan matn tayyorlanadi (Business API ulanmagan). */
 function notifyWhatsApp(matn) {
   const raqam = String(getDb().settings.whatsapp || '').replace(/\D/g, '');
