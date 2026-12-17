@@ -18,6 +18,7 @@ export function createCourier(input) {
     id: db.nextCourier || 1,
     ism,
     telefon,
+    faol: input.faol !== false,
     created_at: new Date().toISOString(),
   };
   db.nextCourier = courier.id + 1;
@@ -34,6 +35,7 @@ export function updateCourier(id, patch) {
     const telefon = String(patch.telefon).replace(/[^\d+]/g, '');
     if (telefon.replace(/\D/g, '').length >= 9) courier.telefon = telefon;
   }
+  if (patch.faol !== undefined) courier.faol = patch.faol === true;
   save();
   return courier;
 }

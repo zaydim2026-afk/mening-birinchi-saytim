@@ -18,6 +18,7 @@ export default function AdminSettings() {
     username: '',
     token_belirlangan: false,
   });
+  const [dokon, setDokon] = useState({ nomi: 'TEZ BOZOR', telefon: '', yetkazish: '' });
   const [whatsapp, setWhatsapp] = useState('');
   const [kategoriyaRasm, setKategoriyaRasm] = useState({});
   const [yuklanmoqda, setYuklanmoqda] = useState('');
@@ -29,6 +30,11 @@ export default function AdminSettings() {
       .get('/api/admin/settings')
       .then((s) => {
         setTelegram(s.telegram || { token: '', chatId: '', username: '' });
+        setDokon({
+          nomi: s.dokon_nomi || 'TEZ BOZOR',
+          telefon: s.telefon || '',
+          yetkazish: String(Number(s.yetkazish_narxi) || 0),
+        });
         setWhatsapp(s.whatsapp || '');
         setKategoriyaRasm(s.category_images || {});
       })
@@ -41,6 +47,9 @@ export default function AdminSettings() {
     setXabar('');
     try {
       await adminApi.patch('/api/admin/settings', {
+        dokon_nomi: dokon.nomi,
+        telefon: dokon.telefon,
+        yetkazish_narxi: Number(dokon.yetkazish) || 0,
         whatsapp,
         telegram: { token: telegram.token, chatId: telegram.chatId, username: telegram.username },
       });
@@ -61,6 +70,16 @@ export default function AdminSettings() {
       });
       await adminApi.post('/api/admin/telegram-test', {});
       setXabar('Test xabar yuborildi ✓');
+    } catch (err) {
+      setXabar(err.message);
+    }
+  };
+
+  const webhookOrnat = async () => {
+    setXabar('');
+    try {
+      const res = await adminApi.get('/api/admin/telegram-webhook-ornat');
+      setXabar(`Webhook o‘rnatildi ✓ ${res.url || ''}`.trim());
     } catch (err) {
       setXabar(err.message);
     }
@@ -91,6 +110,42 @@ export default function AdminSettings() {
 
   return (
     <form onSubmit={saqla}>
+      <div className="adm-card">
+        <b style={{ fontSize: 15 }}>Do‘kon ma’lumotlari</b>
+        <p className="hint" style={{ margin: '6px 0 10px' }}>
+          Do‘kon nomi, aloqa telefoni va yetkazib berish narxi bazaga saqlanadi.
+        </p>
+
+        <label className="field">
+          <span>Do‘kon nomi</span>
+          <input
+            value={dokon.nomi}
+            onChange={(e) => setDokon({ ...dokon, nomi: e.target.value })}
+            placeholder="TEZ BOZOR"
+          />
+        </label>
+        <label className="field">
+          <span>Telefon</span>
+          <input
+            value={dokon.telefon}
+            onChange={(e) => setDokon({ ...dokon, telefon: e.target.value })}
+            placeholder="+998 90 123 45 67"
+            inputMode="tel"
+          />
+        </label>
+        <label className="field">
+          <span>Yetkazib berish narxi (so‘m)</span>
+          <input
+            value={dokon.yetkazish}
+            onChange={(e) =>
+              setDokon({ ...dokon, yetkazish: e.target.value.replace(/[^\d]/g, '') })
+            }
+            placeholder="20000"
+            inputMode="numeric"
+          />
+        </label>
+      </div>
+
       <div className="adm-card">
         <b style={{ fontSize: 15 }}>Kategoriya rasmlari</b>
         <p className="hint" style={{ margin: '6px 0 10px' }}>
@@ -175,6 +230,9 @@ export default function AdminSettings() {
         <div className="row">
           <button type="button" className="mini-btn green" onClick={testTelegram}>
             Test xabar yuborish
+          </button>
+          <button type="button" className="mini-btn" onClick={webhookOrnat}>
+            Webhook o‘rnatish
           </button>
           <span className="hint">{ulangan ? 'Telegram ulangan ✓' : 'Token va chat ID kiriting'}</span>
         </div>

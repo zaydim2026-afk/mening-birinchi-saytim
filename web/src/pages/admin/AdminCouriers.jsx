@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { adminApi } from '../../lib/api.js';
 import { telefonKorinish } from '../../lib/format.js';
 
-const BOSH_KURYER = { ism: '', telefon: '+998 ' };
+const BOSH_KURYER = { ism: '', telefon: '+998 ', faol: true };
 
-/** Kuryerlar — ism va telefon; buyurtmaga biriktirish «Buyurtmalar» bo'limida. */
+/** Kuryerlar — ism, telefon va holat (Faol / O'chiq); buyurtmaga biriktirish «Buyurtmalar» bo'limida. */
 export default function AdminCouriers() {
   const [kuryerlar, setKuryerlar] = useState([]);
   const [form, setForm] = useState(null);
@@ -36,6 +36,15 @@ export default function AdminCouriers() {
       setXabar(err.message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const faolAlmashtir = async (kuryer) => {
+    try {
+      await adminApi.patch(`/api/admin/couriers/${kuryer.id}`, { faol: kuryer.faol === false });
+      yukla();
+    } catch (err) {
+      setXabar(err.message);
     }
   };
 
@@ -85,6 +94,13 @@ export default function AdminCouriers() {
             <a className="mini-btn green" href={`tel:${k.telefon}`}>
               Qo‘ng‘iroq
             </a>
+            <button
+              type="button"
+              className={`mini-btn ${k.faol !== false ? 'green' : 'danger'}`}
+              onClick={() => faolAlmashtir(k)}
+            >
+              {k.faol !== false ? 'Faol ✓' : 'O‘chiq'}
+            </button>
             <button type="button" className="mini-btn" onClick={() => setForm({ ...k })}>
               Tahrirlash
             </button>
@@ -116,6 +132,14 @@ export default function AdminCouriers() {
               placeholder="+998 90 123 45 67"
               inputMode="tel"
             />
+          </label>
+          <label className="row" style={{ margin: '4px 0 14px' }}>
+            <input
+              type="checkbox"
+              checked={form.faol !== false}
+              onChange={(e) => setForm({ ...form, faol: e.target.checked })}
+            />
+            <span className="small">Faol (kuryer sahifasida ko‘rinadi)</span>
           </label>
           <div className="row">
             <button type="submit" className="btn btn-primary" disabled={busy}>

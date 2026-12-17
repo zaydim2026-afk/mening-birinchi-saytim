@@ -112,17 +112,25 @@ export default function Marquee() {
     <>
       <div className="mq">
         <div className="mq-track" ref={trackRef}>
-          {items.map((item) => (
-            <MiniKarta
-              key={item.id}
-              item={item}
-              onOchish={(i) => {
-                setQty(1);
-                setTanlangan(i);
-              }}
-              onQoshish={(i) => qosh(i, 1)}
-            />
-          ))}
+          {items.map((item) =>
+            item.matn ? (
+              <span className="mq-card mq-text" key={item.id}>
+                <span className="mq-info">
+                  <span className="mq-name">{item.matn}</span>
+                </span>
+              </span>
+            ) : (
+              <MiniKarta
+                key={item.id}
+                item={item}
+                onOchish={(i) => {
+                  setQty(1);
+                  setTanlangan(i);
+                }}
+                onQoshish={(i) => qosh(i, 1)}
+              />
+            ),
+          )}
         </div>
       </div>
 

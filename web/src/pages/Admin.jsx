@@ -20,7 +20,7 @@ const TABS = [
   { kalit: 'kuryerlar', nom: 'Kuryerlar' },
   { kalit: 'yetkazish', nom: 'Yetkazib berish' },
   { kalit: 'banner', nom: 'Banner / Reklama' },
-  { kalit: 'marquee', nom: 'Begushiy qator' },
+  { kalit: 'marquee', nom: 'Chegirma qatori' },
   { kalit: 'hisobot', nom: 'Kunlik hisobot' },
   { kalit: 'sozlamalar', nom: 'Sozlamalar' },
 ];

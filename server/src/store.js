@@ -20,6 +20,8 @@ export const DEFAULT_SETTINGS = {
   marquee: { faol: true, items: [] },
   category_images: {},
   telegram: { enabled: false, token: '', chatId: '', username: '' },
+  dokon_nomi: 'TEZ BOZOR',
+  telefon: '',
   whatsapp: '',
   yetkazish_narxi: 20000,
   banners: [],

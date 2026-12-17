@@ -2394,6 +2394,26 @@ p {
   transform: scale(0.98);
 }
 
+/* Matnli qator yozuvi — mahsulotsiz chegirma matni */
+.mq-card.mq-text {
+  width: auto;
+  max-width: 240px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #f2fdf2, #ffffff);
+  border: 1px solid var(--green-line);
+  cursor: default;
+}
+
+.mq-card.mq-text:hover {
+  transform: none;
+}
+
+.mq-text .mq-name {
+  font-size: 12px;
+  color: var(--green-dark);
+  max-height: none;
+}
+
 .mq-media {
   position: relative;
   flex: 0 0 auto;
