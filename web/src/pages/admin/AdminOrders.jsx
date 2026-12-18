@@ -186,7 +186,7 @@ export default function AdminOrders() {
               className="btn btn-primary btn-block mt14"
               onClick={() => setHolat(order, 'qabul_qilindi')}
             >
-              <CheckIcon size={17} /> Chekni tasdiqlash — Qabul qilindi
+              <CheckIcon size={17} /> Chekni tasdiqlash — Tasdiqlandi
             </button>
           )}
 

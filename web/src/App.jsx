@@ -1,6 +1,7 @@
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, Link } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import Empty from './components/Empty.jsx';
+import Home from './pages/Home.jsx';
 import Catalog from './pages/Catalog.jsx';
 import ProductPage from './pages/ProductPage.jsx';
 import Cart from './pages/Cart.jsx';
@@ -9,9 +10,8 @@ import Orders from './pages/Orders.jsx';
 import Discounts from './pages/Discounts.jsx';
 import Favorites from './pages/Favorites.jsx';
 import Profile from './pages/Profile.jsx';
+import Admin from './pages/Admin.jsx';
 import Courier from './pages/Courier.jsx';
-import Store from './pages/Store.jsx';
-import StoreAdmin from './pages/StoreAdmin.jsx';
 import { BoxIcon } from './components/Icons.jsx';
 
 function NotFound() {
@@ -29,15 +29,13 @@ function NotFound() {
 export default function App() {
   return (
     <Routes>
-      {/* Asosiy sahifa — 3D virtual supermarket */}
-      <Route path="/" element={<Store />} />
-      {/* Admin panel — PIN bilan himoyalangan */}
-      <Route path="/admin" element={<StoreAdmin />} />
-
       {/* Kuryer sahifasi — admin panelidan alohida, PIN siz */}
       <Route path="/kuryer" element={<Courier />} />
 
       <Route element={<Layout />}>
+        {/* Asosiy ikki yo'l: bosh sahifa va parolsiz admin jadvali */}
+        <Route path="/" element={<Home />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/katalog" element={<Catalog />} />
         <Route path="/katalog/:slug" element={<Catalog />} />
         <Route path="/mahsulot/:id" element={<ProductPage />} />
