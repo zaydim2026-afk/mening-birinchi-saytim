@@ -44,14 +44,18 @@ export default function Store() {
 
   useEffect(() => {
     sound.setEnabled(settings.sound);
-    if (phase === 'playing' && settings.sound && settings.music) sound.startAmbient();
-    else sound.stopAmbient();
-  }, [phase, settings.sound, settings.music]);
+    sound.setVolumes(settings.volumes);
+    sound.setMusicEnabled(settings.music);
+  }, [settings.sound, settings.music, settings.volumes]);
+
+  useEffect(() => {
+    if (phase === 'playing') sound.startScene();
+    else sound.stopScene();
+  }, [phase]);
 
   useEffect(
     () => () => {
-      sound.stopAmbient();
-      sound.stopRolling();
+      sound.stopScene();
     },
     [],
   );
