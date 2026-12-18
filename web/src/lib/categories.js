@@ -45,11 +45,11 @@ export const CATEGORIES = [
 
 export const ORDER_STATUSES = [
   { kalit: 'tolov_kutilmoqda', nom: 'To‘lov kutilmoqda / Chek kutilmoqda' },
-  { kalit: 'qabul_qilindi', nom: 'Qabul qilindi' },
+  { kalit: 'qabul_qilindi', nom: 'Tasdiqlandi' },
   { kalit: 'tayyorlanmoqda', nom: 'Tayyorlanmoqda' },
-  { kalit: 'yolda', nom: "Yo'lda" },
+  { kalit: 'yolda', nom: "Kuryer yo'lda" },
   { kalit: 'yetkazildi', nom: 'Yetkazildi' },
-  { kalit: 'bekor_qilindi', nom: 'Bekor qilindi' },
+  { kalit: 'bekor_qilindi', nom: 'Rad etildi' },
 ];
 
 export function kategoriyaNom(slug) {

@@ -10,7 +10,7 @@ Bitta do'kon uchun (Variant B): narx solishtirish yo'q, faqat o'z narximiz.
 - **Katalog** — kategoriya bo'yicha filtrlash, qidiruv, 3D mahsulot kartalari
 - **Mahsulot sahifasi** — katta 3D rasm, tavsif, miqdor +/-, "Savatga qo'shish"
 - **Savat va buyurtma** — miqdorni o'zgartirish, o'chirish, yetkazish 0 so'm, Naqd/Karta formasi
-- **Buyurtmalarim** — Qabul qilindi → Tayyorlanmoqda → Yo'lda → Yetkazildi
+- **Buyurtmalarim** — Tasdiqlandi → Tayyorlanmoqda → Kuryer yo'lda → Yetkazildi (yoki Rad etildi)
 - **Chegirmalar, Sevimlilar, Profil** — eski narx chizilgan kartalar, yurak bosilganlar, telefon va manzillar
 - **Admin panel** (`/admin`) — mahsulot qo'shish/o'chirish, narx va chegirma, kategoriya, "Tugadi", buyurtma holati, kunlik hisobot, banner, Telegram/WhatsApp xabarnoma
 

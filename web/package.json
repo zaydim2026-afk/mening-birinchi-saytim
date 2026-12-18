@@ -3,20 +3,16 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "TEZ BOZOR — 3D virtual supermarket (React + Vite + Three.js)",
+  "description": "TEZ BOZOR — onlayn supermarket (React + Vite)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@react-three/drei": "^9.114.3",
-    "@react-three/fiber": "^8.17.10",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.30.0",
-    "three": "^0.169.0",
-    "zustand": "^4.5.5"
+    "react-router-dom": "^6.30.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
