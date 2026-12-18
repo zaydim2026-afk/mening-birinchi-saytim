@@ -11,7 +11,14 @@ const EYE = 1.65;
 export default function Player() {
   const { camera, gl } = useThree();
   const keys = useRef({});
-  const stepAcc = useRef(0);
+  const stepTimer = useRef(0.34);
+  const turnAcc = useRef(0);
+  const lastYaw = useRef(playerState.yaw);
+  const wasMoving = useRef(false);
+  const lookDir = useRef(new THREE.Vector3());
+  const rollKey = useRef('');
+  const entranceDist = useRef(99);
+  const listenerAcc = useRef(0);
   const qTimer = useRef(null);
   const touchId = useRef(null);
   const lastNear = useRef(false);
@@ -173,11 +180,6 @@ export default function Player() {
       if (!collides(playerState.x + dx, playerState.z)) playerState.x += dx;
       if (!collides(playerState.x, playerState.z + dz)) playerState.z += dz;
       playerState.bob += dt * (running ? 11 : 7.2);
-      stepAcc.current += Math.hypot(dx, dz);
-      if (stepAcc.current > 0.62) {
-        stepAcc.current = 0;
-        if (state.settings.footsteps && state.settings.sound) sound.step();
-      }
     } else {
       playerState.bob += dt * 1.2;
     }
@@ -199,12 +201,56 @@ export default function Player() {
       state.setNearKassa(near);
     }
 
-    sound.setRolling(
-      Boolean(state.settings.sound) &&
-        moving &&
-        !blocked &&
-        state.cart.reduce((sum, row) => sum + row.qty, 0) > 0,
-    );
+    // Qadam tovushi: yurishda ~0.5 s, yugurishda ~0.3 s.
+    if (moving && !blocked) {
+      stepTimer.current += dt;
+      if (stepTimer.current >= (running ? 0.3 : 0.5)) {
+        stepTimer.current = 0;
+        sound.footstep(running);
+      }
+    } else {
+      stepTimer.current = 0.34;
+    }
+
+    // Savat g'ildiragi: yurganda g'ichirlaydi, yugurganda balandroq.
+    const cartQty = state.cart.reduce((sum, row) => sum + row.qty, 0);
+    const rolling = moving && !blocked && cartQty > 0;
+    const nextRollKey = `${rolling ? 1 : 0}${running ? 1 : 0}`;
+    if (nextRollKey !== rollKey.current) {
+      rollKey.current = nextRollKey;
+      sound.cartRoll(rolling, running);
+    }
+    const yawDelta = Math.abs(playerState.yaw - lastYaw.current);
+    lastYaw.current = playerState.yaw;
+    if (rolling) {
+      turnAcc.current += yawDelta;
+      if (turnAcc.current > 0.5) {
+        turnAcc.current = 0;
+        sound.cartRattle();
+      }
+    } else {
+      turnAcc.current = 0;
+    }
+    if (wasMoving.current && !moving && cartQty > 0) sound.cartRattle();
+    wasMoving.current = moving;
+
+    // 3D manbalar uchun tinglovchi holati (sekundiga ~20 marta yangilanadi).
+    listenerAcc.current += dt;
+    if (listenerAcc.current > 0.05) {
+      listenerAcc.current = 0;
+      const cosPitch = Math.cos(playerState.pitch);
+      lookDir.current.set(
+        -Math.sin(playerState.yaw) * cosPitch,
+        Math.sin(playerState.pitch),
+        -Math.cos(playerState.yaw) * cosPitch,
+      );
+      sound.updateListener(camera.position, lookDir.current);
+      const dist = Math.hypot(playerState.x, playerState.z - 31);
+      if (Math.abs(dist - entranceDist.current) > 0.4) {
+        entranceDist.current = dist;
+        sound.setEntranceDistance(dist);
+      }
+    }
   });
 
   return null;

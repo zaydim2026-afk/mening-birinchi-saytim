@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { playerState, resetPlayer } from '../three/playerState.js';
-import { sound } from '../lib/sound.js';
+import { shapeOf } from '../three/layout.js';
+import { sound, DEFAULT_VOLUMES } from '../lib/sound.js';
 
 const CART_KEY = 'tezbozor3d:cart';
 const SETTINGS_KEY = 'tezbozor3d:settings';
@@ -11,7 +12,17 @@ const DEFAULT_SETTINGS = {
   music: true,
   footsteps: true,
   realMode: false,
+  volumes: { ...DEFAULT_VOLUMES },
 };
+
+function readSettings() {
+  const saved = readJson(SETTINGS_KEY, {});
+  return {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    volumes: { ...DEFAULT_VOLUMES, ...(saved.volumes || {}) },
+  };
+}
 
 function readJson(key, fallback) {
   try {
@@ -52,7 +63,7 @@ export const useStore = create((set, get) => ({
   storeName: 'TEZ BOZOR',
   cashier: { ism: 'Kassir', id: 'K-01' },
   cart: readJson(CART_KEY, []),
-  settings: { ...DEFAULT_SETTINGS, ...readJson(SETTINGS_KEY, {}) },
+  settings: readSettings(),
 
   hoveredId: null,
   hoverScreen: null,
@@ -104,6 +115,16 @@ export const useStore = create((set, get) => ({
     sound.click();
   },
 
+  setVolume(key, value) {
+    const settings = {
+      ...get().settings,
+      volumes: { ...get().settings.volumes, [key]: value },
+    };
+    set({ settings });
+    saveJson(SETTINGS_KEY, settings);
+    sound.setVolumes(settings.volumes);
+  },
+
   notify(text) {
     const id = Date.now() + Math.random();
     set({ toast: { text, id } });
@@ -138,7 +159,9 @@ export const useStore = create((set, get) => ({
     }
     set({ cart });
     saveJson(CART_KEY, cart);
-    sound.pop();
+    const category = get().categories.find((c) => c.slug === product.kategoriya);
+    sound.pickup(shapeOf(product, category));
+    setTimeout(() => sound.putInCart(), 170);
     if (screen) {
       const fly = {
         key: `${Date.now()}-${Math.random()}`,
@@ -173,14 +196,14 @@ export const useStore = create((set, get) => ({
       .filter((row) => row.qty > 0);
     set({ cart });
     saveJson(CART_KEY, cart);
-    sound.click();
+    sound.removeItem();
   },
 
   removeFromCart(id) {
     const cart = get().cart.filter((row) => String(row.id) !== String(id));
     set({ cart });
     saveJson(CART_KEY, cart);
-    sound.click();
+    sound.removeItem();
   },
 
   removeLast() {
@@ -191,7 +214,7 @@ export const useStore = create((set, get) => ({
     const next = cart.filter((row) => row.qty > 0);
     set({ cart: next });
     saveJson(CART_KEY, next);
-    sound.click();
+    sound.removeItem();
     get().notify(`Olib tashlandi: ${get().productById(last.id)?.nom || 'mahsulot'}`);
   },
 
@@ -283,6 +306,8 @@ export const useStore = create((set, get) => ({
       return;
     }
     lockPointer(false);
+    sound.cashierSay('Salom!');
+    sound.belt(true);
     set({
       kassaOpen: true,
       cartOpen: false,
@@ -305,6 +330,7 @@ export const useStore = create((set, get) => ({
   closeKassa() {
     const scan = get().scan;
     if (scan?.stage === 'thanks') return;
+    sound.belt(false);
     set({ kassaOpen: false, scan: null });
   },
 
@@ -362,6 +388,8 @@ export const useStore = create((set, get) => ({
     const scan = get().scan;
     if (!scan || scan.stage !== 'payment') return;
     set({ scan: { ...scan, stage: 'thanks', thanked: true, pendingPayment: tolov } });
+    sound.belt(false);
+    sound.drawer();
     sound.thanks();
     if (get().settings.realMode) {
       setTimeout(() => {
@@ -372,7 +400,11 @@ export const useStore = create((set, get) => ({
     const order = await get().createOrder(tolov, { rejim: 'demo' });
     if (order) {
       setTimeout(() => {
-        if (get().scan?.stage === 'thanks') set({ kassaOpen: false, receiptOpen: true });
+        if (get().scan?.stage === 'thanks') {
+          sound.printer();
+          sound.duck(true);
+          set({ kassaOpen: false, receiptOpen: true });
+        }
       }, 1500);
     }
   },
@@ -387,6 +419,8 @@ export const useStore = create((set, get) => ({
       manzil: form.manzil,
     });
     if (order) {
+      sound.printer();
+      sound.duck(true);
       set({ realFormOpen: false, receiptOpen: true });
       sound.thanks();
     }
@@ -395,6 +429,7 @@ export const useStore = create((set, get) => ({
   finishReceipt() {
     get().clearCart();
     resetPlayer();
+    sound.duck(false);
     set({
       receiptOpen: false,
       kassaOpen: false,
@@ -408,6 +443,7 @@ export const useStore = create((set, get) => ({
   },
 
   closeReceipt() {
+    sound.duck(false);
     set({ receiptOpen: false });
   },
 }));

@@ -264,11 +264,34 @@ function Toggle({ checked, onChange, label, desc }) {
   );
 }
 
+function VolumeSlider({ label, value, onChange }) {
+  const percent = Math.round(value * 100);
+  return (
+    <label className="s3d-slider">
+      <span className="s3d-slider-head">
+        <b>{label}</b>
+        <i>{percent}%</i>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value={percent}
+        onChange={(event) => onChange(Number(event.target.value) / 100)}
+        aria-label={label}
+      />
+    </label>
+  );
+}
+
 export function SettingsModal() {
   const open = useStore((s) => s.settingsOpen);
   const close = useStore((s) => s.closeSettings);
   const settings = useStore((s) => s.settings);
   const setSetting = useStore((s) => s.setSetting);
+  const setVolume = useStore((s) => s.setVolume);
+  const volumes = settings.volumes;
   const clearCart = useStore((s) => s.clearCart);
   const notify = useStore((s) => s.notify);
 
@@ -296,18 +319,34 @@ export function SettingsModal() {
             label="Ovoz"
             desc="Umumiy ovoz va effektlar"
           />
-          <Toggle
-            checked={settings.music}
-            onChange={(v) => setSetting('music', v)}
-            label="Fon musiqasi"
-            desc="Do‘kondagi yumshoq musiqa"
+          <VolumeSlider
+            label="Umumiy ovoz"
+            value={volumes.master}
+            onChange={(v) => setVolume('master', v)}
           />
-          <Toggle
-            checked={settings.footsteps}
-            onChange={(v) => setSetting('footsteps', v)}
+          <VolumeSlider
             label="Qadam tovushlari"
-            desc="Yurganda eshitiladi"
+            value={volumes.footsteps}
+            onChange={(v) => setVolume('footsteps', v)}
           />
+          <VolumeSlider
+            label="Savat"
+            value={volumes.cart}
+            onChange={(v) => setVolume('cart', v)}
+          />
+          <VolumeSlider
+            label="Atrof-muhit"
+            value={volumes.ambience}
+            onChange={(v) => setVolume('ambience', v)}
+          />
+          <VolumeSlider
+            label="Musiqa"
+            value={volumes.music}
+            onChange={(v) => setVolume('music', v)}
+          />
+          <p className="s3d-note">
+            Ovoz darajalari saqlanadi. Musiqa kassir gapirganda va chek chiqayotganda pasayadi.
+          </p>
         </section>
 
         <section className="s3d-section">
