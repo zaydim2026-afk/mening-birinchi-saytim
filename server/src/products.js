@@ -10,6 +10,23 @@ function normalizeText(value) {
   return String(value ?? '').trim();
 }
 
+function categorySlugs() {
+  const cats = getDb().categories;
+  const slugs = Array.isArray(cats) ? cats.map((c) => c.slug).filter(Boolean) : [];
+  return slugs.length ? slugs : CATEGORY_SLUGS;
+}
+
+const PRODUCT_TYPES = ['box', 'bottle', 'can', 'bag'];
+
+function normalizePolka(value, base) {
+  const src = value && typeof value === 'object' ? value : base || {};
+  return {
+    qator: Math.min(9, Math.max(0, toNumber(src.qator, 0))),
+    javon: Math.min(4, Math.max(0, toNumber(src.javon, 0))),
+    joy: Math.min(31, Math.max(0, toNumber(src.joy, 0))),
+  };
+}
+
 export function listProducts({ kategoriya, q, chegirma, mashhur } = {}) {
   const products = getDb().products;
   let list = products;
@@ -29,7 +46,8 @@ export function createProduct(input) {
   const db = getDb();
   const nom = normalizeText(input.nom);
   if (!nom) throw new Error('Mahsulot nomi kerak');
-  const kategoriya = CATEGORY_SLUGS.includes(input.kategoriya) ? input.kategoriya : CATEGORY_SLUGS[0];
+  const slugs = categorySlugs();
+  const kategoriya = slugs.includes(input.kategoriya) ? input.kategoriya : slugs[0];
   const narx = toNumber(input.narx);
   const eski = toNumber(input.eski_narx, 0);
   const product = {
@@ -39,6 +57,10 @@ export function createProduct(input) {
     narx,
     eski_narx: eski > narx ? eski : null,
     kategoriya,
+    birlik: normalizeText(input.birlik) || '1 dona',
+    turi: PRODUCT_TYPES.includes(input.turi) ? input.turi : 'box',
+    rang: normalizeText(input.rang) || '#E30613',
+    polka: normalizePolka(input.polka, null),
     sklad: Math.min(1000, Math.max(0, toNumber(input.sklad, 20))),
     bor_yoqligi: input.bor_yoqligi !== false,
     mashhur: input.mashhur === true,
@@ -54,9 +76,13 @@ export function updateProduct(id, patch) {
   if (!product) return null;
   if (patch.nom !== undefined) product.nom = normalizeText(patch.nom) || product.nom;
   if (patch.rasm !== undefined) product.rasm = normalizeText(patch.rasm);
-  if (patch.kategoriya !== undefined && CATEGORY_SLUGS.includes(patch.kategoriya)) {
+  if (patch.kategoriya !== undefined && categorySlugs().includes(patch.kategoriya)) {
     product.kategoriya = patch.kategoriya;
   }
+  if (patch.birlik !== undefined) product.birlik = normalizeText(patch.birlik) || product.birlik;
+  if (patch.turi !== undefined && PRODUCT_TYPES.includes(patch.turi)) product.turi = patch.turi;
+  if (patch.rang !== undefined) product.rang = normalizeText(patch.rang) || product.rang;
+  if (patch.polka !== undefined) product.polka = normalizePolka(patch.polka, product.polka);
   if (patch.narx !== undefined) product.narx = toNumber(patch.narx, product.narx);
   if (patch.eski_narx !== undefined) {
     const eski = toNumber(patch.eski_narx, 0);
