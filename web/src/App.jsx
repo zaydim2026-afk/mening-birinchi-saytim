@@ -10,7 +10,6 @@ import Discounts from './pages/Discounts.jsx';
 import Favorites from './pages/Favorites.jsx';
 import Profile from './pages/Profile.jsx';
 import Courier from './pages/Courier.jsx';
-import Store from './pages/Store.jsx';
 import StoreAdmin from './pages/StoreAdmin.jsx';
 import { BoxIcon } from './components/Icons.jsx';
 
@@ -29,8 +28,6 @@ function NotFound() {
 export default function App() {
   return (
     <Routes>
-      {/* Asosiy sahifa — 3D virtual supermarket */}
-      <Route path="/" element={<Store />} />
       {/* Admin panel — PIN bilan himoyalangan */}
       <Route path="/admin" element={<StoreAdmin />} />
 
@@ -38,6 +35,8 @@ export default function App() {
       <Route path="/kuryer" element={<Courier />} />
 
       <Route element={<Layout />}>
+        {/* Bosh sahifa — oddiy do'kon: kategoriyalar, mahsulotlar, savat */}
+        <Route path="/" element={<Catalog />} />
         <Route path="/katalog" element={<Catalog />} />
         <Route path="/katalog/:slug" element={<Catalog />} />
         <Route path="/mahsulot/:id" element={<ProductPage />} />

@@ -81,8 +81,7 @@ export default function Layout() {
               {savatSoni > 0 && <span className="badge">{savatSoni}</span>}
             </Link>
           </div>
-          {/* Bosh sahifada alohida jonli qidiruv bor — takrorlanmasin */}
-          {pathname !== '/' && <SearchBar />}
+          <SearchBar />
         </div>
       </header>
 
