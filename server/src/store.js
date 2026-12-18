@@ -2,6 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SEED_PRODUCTS } from './data/seed-products.js';
 import { ADMIN_PRODUCTS, ADMIN_CARDS } from './data/seed-admin.js';
+import { STORE_CATEGORIES } from './data/categories.js';
+import {
+  SEED_STORE_PRODUCTS,
+  PROMO_SIGNS,
+  DEFAULT_CASHIER,
+} from './data/seed-store.js';
 import { remoteBormi, remoteGet, remoteSet } from './db-remote.js';
 
 /** Vercel kabi muhitlarda faqat /tmp yoziladi — aks holda API umuman ishga tushmaydi. */
@@ -27,6 +33,9 @@ export const DEFAULT_SETTINGS = {
   banners: [],
   cards: [],
   couriers: [],
+  promo_signs: PROMO_SIGNS.map((s) => ({ ...s })),
+  cashier: { ...DEFAULT_CASHIER },
+  store3d: { demo: true },
 };
 
 export const DEFAULT_BANNER = {
@@ -68,42 +77,52 @@ function defaultMarquee(products) {
 
 function freshDb() {
   // Admin panelda qo'shilgan mahsulotlar ham kod bilan birga keladi (seed-admin.js).
-  const products = [...SEED_PRODUCTS, ...ADMIN_PRODUCTS].map((p) => ({
+  const products = [...SEED_PRODUCTS, ...ADMIN_PRODUCTS, ...SEED_STORE_PRODUCTS].map((p) => ({
     sklad: DEFAULT_SKLAD,
     ...p,
   }));
   const cards = ADMIN_CARDS.map((c) => ({ faol: true, ...c }));
   return {
     products,
+    categories: STORE_CATEGORIES.map((c) => ({ ...c })),
     orders: [],
     settings: {
       ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
       cards,
       marquee: defaultMarquee(products),
       banners: [{ id: 1, ...DEFAULT_BANNER }],
+      store3d_seeded: true,
     },
     nextOrder: 1041,
     nextMarquee: (defaultMarquee(products).items.length || 0) + 1,
     nextBanner: 2,
     nextCard: Math.max(0, ...cards.map((c) => Number(c.id) || 0)) + 1,
     nextCourier: 1,
+    nextPromo: PROMO_SIGNS.length + 1,
   };
 }
 
 function normalize(parsed) {
   db = {
     products: Array.isArray(parsed.products) ? parsed.products : [],
+    categories: Array.isArray(parsed.categories) ? parsed.categories : [],
     orders: Array.isArray(parsed.orders) ? parsed.orders : [],
     settings: {
       ...DEFAULT_SETTINGS,
       ...(parsed.settings || {}),
       banner: { ...DEFAULT_SETTINGS.banner, ...(parsed.settings?.banner || {}) },
+      promo_signs: Array.isArray(parsed.settings?.promo_signs)
+        ? parsed.settings.promo_signs
+        : DEFAULT_SETTINGS.promo_signs.map((s) => ({ ...s })),
+      cashier: { ...DEFAULT_SETTINGS.cashier, ...(parsed.settings?.cashier || {}) },
+      store3d: { ...DEFAULT_SETTINGS.store3d, ...(parsed.settings?.store3d || {}) },
     },
     nextOrder: Number(parsed.nextOrder) || 1041,
     nextMarquee: Number(parsed.nextMarquee) || 1,
     nextBanner: Number(parsed.nextBanner) || 1,
     nextCard: Number(parsed.nextCard) || 1,
     nextCourier: Number(parsed.nextCourier) || 1,
+    nextPromo: Number(parsed.nextPromo) || 1,
   };
   return db;
 }
@@ -179,8 +198,52 @@ function migrate() {
     db.settings.yetkazish_seeded = true;
     ozgardi = true;
   }
+  if (seedStore3D()) ozgardi = true;
   if (ozgardi) save();
   return db;
+}
+
+/** 3D do'kon: kategoriyalar, promo lavhalar, kassir va demo katalog bir marta qo'shiladi. */
+function seedStore3D() {
+  let ozgardi = false;
+  if (!Array.isArray(db.categories)) {
+    db.categories = [];
+    ozgardi = true;
+  }
+  for (const cat of STORE_CATEGORIES) {
+    if (!db.categories.some((c) => c.slug === cat.slug)) {
+      db.categories.push({ ...cat });
+      ozgardi = true;
+    }
+  }
+  if (!Array.isArray(db.settings.promo_signs) || !db.settings.promo_signs.length) {
+    db.settings.promo_signs = PROMO_SIGNS.map((s) => ({ ...s }));
+    db.nextPromo = PROMO_SIGNS.length + 1;
+    ozgardi = true;
+  }
+  if (!Number(db.nextPromo)) {
+    db.nextPromo = Math.max(0, ...db.settings.promo_signs.map((s) => Number(s.id) || 0)) + 1;
+    ozgardi = true;
+  }
+  if (!db.settings.cashier || !db.settings.cashier.ism) {
+    db.settings.cashier = { ...DEFAULT_CASHIER };
+    ozgardi = true;
+  }
+  if (!db.settings.store3d || typeof db.settings.store3d !== 'object') {
+    db.settings.store3d = { demo: true };
+    ozgardi = true;
+  }
+  // Yangi demo katalog eski bazaga ham bir marta qo'shiladi (nom bo'yicha takrorlanmaydi).
+  if (!db.settings.store3d_seeded) {
+    const bor = new Set(db.products.map((p) => String(p.nom).toLowerCase()));
+    for (const product of SEED_STORE_PRODUCTS) {
+      if (bor.has(product.nom.toLowerCase())) continue;
+      db.products.push({ sklad: DEFAULT_SKLAD, ...product });
+    }
+    db.settings.store3d_seeded = true;
+    ozgardi = true;
+  }
+  return ozgardi;
 }
 
 export function getDb() {

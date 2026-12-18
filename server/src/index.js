@@ -35,6 +35,19 @@ import {
   updateCourier,
   deleteCourier,
 } from './couriers.js';
+import {
+  storeBootstrap,
+  storeStats,
+  createStoreOrder,
+  listStoreCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+  listPromoSigns,
+  createPromoSign,
+  updatePromoSign,
+  deletePromoSign,
+} from './store3d.js';
 
 const PORT = Number(process.env.PORT) || 4000;
 /** Vercel kabi muhitlarda faqat /tmp yoziladi — aks holda API umuman ishga tushmaydi. */
@@ -233,6 +246,37 @@ function holatXabarYubor(order) {
 /* --------------------------------- public -------------------------------- */
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+/* ------------------------------ 3D do'kon --------------------------------- */
+
+app.get('/api/store/bootstrap', (_req, res) => res.json(storeBootstrap()));
+
+function storeOrderMatn(order) {
+  return [
+    `🛒 3D do'kon buyurtmasi ${order.raqam}`,
+    `Mijoz: ${order.ism}, ${order.telefon || '—'}`,
+    `Manzil: ${order.manzil}`,
+    `To'lov: ${order.tolov_nom}`,
+    `Jami: ${order.jami} so'm`,
+    '',
+    ...order.items.map((i) => `• ${i.nom} × ${i.qty} = ${i.narx * i.qty} so'm`),
+  ].join('\n');
+}
+
+app.post('/api/store/orders', (req, res) => {
+  try {
+    const order = createStoreOrder(req.body || {});
+    res.status(201).json(order);
+    // Haqiqiy buyurtmada admin darhol xabardor qilinadi (Telegram bot placeholder).
+    if (order.rejim === 'real') {
+      sendTelegram(telegramConfig().chatId, storeOrderMatn(order)).then((ok) => {
+        if (ok) console.log(`[telegram] ${order.raqam} (3D) yuborildi`);
+      });
+    }
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
 
 app.get('/api/categories', (_req, res) => {
   const counts = categoryCounts();
@@ -582,6 +626,87 @@ app.patch('/api/admin/couriers/:id', (req, res) => {
 app.delete('/api/admin/couriers/:id', (req, res) => {
   const ok = deleteCourier(req.params.id);
   if (!ok) return res.status(404).json({ xato: 'Kuryer topilmadi' });
+  return res.json({ ok: true });
+});
+
+/* ------------------------- admin: 3D do'kon --------------------------------- */
+
+app.get('/api/admin/store/bootstrap', (_req, res) => {
+  const db = getDb();
+  res.json({
+    products: db.products,
+    categories: listStoreCategories(),
+    promoSigns: listPromoSigns(),
+    orders: listOrders({}),
+    stats: storeStats(),
+    cashier: db.settings.cashier || {},
+    settings: {
+      dokon_nomi: db.settings.dokon_nomi || 'TEZ BOZOR',
+      demo: db.settings.store3d?.demo !== false,
+    },
+  });
+});
+
+app.get('/api/admin/store/stats', (_req, res) => res.json(storeStats()));
+
+app.patch('/api/admin/store/settings', (req, res) => {
+  const db = getDb();
+  const body = req.body || {};
+  if (body.cashier && typeof body.cashier === 'object') {
+    db.settings.cashier = {
+      ...(db.settings.cashier || {}),
+      ...(body.cashier.ism !== undefined ? { ism: String(body.cashier.ism).trim() } : {}),
+      ...(body.cashier.id !== undefined ? { id: String(body.cashier.id).trim() } : {}),
+      ...(body.cashier.lavozim !== undefined
+        ? { lavozim: String(body.cashier.lavozim).trim() }
+        : {}),
+    };
+  }
+  if (body.demo !== undefined) db.settings.store3d = { ...(db.settings.store3d || {}), demo: body.demo === true };
+  if (body.dokon_nomi !== undefined) {
+    db.settings.dokon_nomi = String(body.dokon_nomi || '').trim() || 'TEZ BOZOR';
+  }
+  save();
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/store/categories', (req, res) => {
+  try {
+    res.status(201).json(createCategory(req.body || {}));
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
+
+app.patch('/api/admin/store/categories/:slug', (req, res) => {
+  const category = updateCategory(req.params.slug, req.body || {});
+  if (!category) return res.status(404).json({ xato: 'Kategoriya topilmadi' });
+  return res.json(category);
+});
+
+app.delete('/api/admin/store/categories/:slug', (req, res) => {
+  const result = deleteCategory(req.params.slug);
+  if (!result.ok) return res.status(400).json({ xato: result.xato });
+  return res.json({ ok: true });
+});
+
+app.post('/api/admin/store/promo', (req, res) => {
+  try {
+    res.status(201).json(createPromoSign(req.body || {}));
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
+
+app.patch('/api/admin/store/promo/:id', (req, res) => {
+  const sign = updatePromoSign(req.params.id, req.body || {});
+  if (!sign) return res.status(404).json({ xato: 'Lavha topilmadi' });
+  return res.json(sign);
+});
+
+app.delete('/api/admin/store/promo/:id', (req, res) => {
+  const ok = deletePromoSign(req.params.id);
+  if (!ok) return res.status(404).json({ xato: 'Lavha topilmadi' });
   return res.json({ ok: true });
 });
 
