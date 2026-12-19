@@ -108,10 +108,29 @@ function normalize(parsed) {
   return db;
 }
 
+/** Repo bilan kelgan baza nusxasi — Railway'da volume bo'sh bo'lganda bir marta ko'chiriladi. */
+const SEED_DB_FILE = path.join(import.meta.dirname, 'data', 'seed-db.json');
+
+function seeddanKochir() {
+  try {
+    if (fs.existsSync(DB_FILE) || !fs.existsSync(SEED_DB_FILE)) return false;
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.copyFileSync(SEED_DB_FILE, DB_FILE);
+    return true;
+  } catch (error) {
+    console.warn('[baza] seed nusxalanmadi:', error.message);
+    return false;
+  }
+}
+
 function loadFile() {
   try {
     normalize(JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
   } catch {
+    if (seeddanKochir()) {
+      normalize(JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
+      return migrate();
+    }
     db = freshDb();
     save();
     return db;

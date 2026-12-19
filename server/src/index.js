@@ -888,6 +888,13 @@ app.post('/api/admin/upload', (req, res) => {
 
 app.use('/api/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
+/* Railway'da Vite build shu serverdan beriladi (dev'da dist bo'lmaydi, Vite o'zi beradi). */
+const WEB_DIST = process.env.WEB_DIST || path.resolve(import.meta.dirname, '../../web/dist');
+if (fs.existsSync(WEB_DIST)) {
+  app.use(express.static(WEB_DIST, { index: false }));
+  app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(WEB_DIST, 'index.html')));
+}
+
 app.use((error, _req, res, _next) => {
   res.status(500).json({ xato: `Baza yuklanmadi: ${error.message}` });
 });
