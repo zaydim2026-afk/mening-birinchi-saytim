@@ -13,11 +13,11 @@ import {
 
 function Brand() {
   return (
-    <Link to="/" className="brand" aria-label="TEZ BOZOR bosh sahifa">
-      <img src="/logo.svg" alt="" width="38" height="38" />
+    <Link to="/" className="brand" aria-label="TEZ BOZOR 24/7 bosh sahifa">
+      <img src="/logo.png" alt="NOK" width="40" height="40" />
       <span>
         <span className="brand-name">
-          TEZ <span>BOZOR</span>
+          TEZ <span>BOZOR</span> 24/7
         </span>
         <span className="brand-sub">30 daqiqada eshigingda</span>
       </span>

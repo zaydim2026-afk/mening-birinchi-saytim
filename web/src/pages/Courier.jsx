@@ -193,7 +193,7 @@ export default function Courier() {
         </div>
 
         <p className="hint center mt20">
-          <TruckIcon size={14} /> TEZ BOZOR kuryer paneli
+          <TruckIcon size={14} /> TEZ BOZOR 24/7 kuryer paneli
         </p>
       </div>
     </main>

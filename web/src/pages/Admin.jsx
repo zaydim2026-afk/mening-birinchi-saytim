@@ -80,9 +80,10 @@ export default function Admin() {
   return (
     <div className="page">
       <div className="adm-top">
+        <img src="/logo.png" alt="NOK" className="adm-logo" width="46" height="46" />
         <div className="adm-top-title">
           <h1 className="page-title">Admin panel</h1>
-          <p className="page-sub">TEZ BOZOR boshqaruvi</p>
+          <p className="page-sub">TEZ BOZOR 24/7 boshqaruvi</p>
         </div>
         <div className="adm-top-actions">
           <Link to="/" className="btn btn-ghost adm-btn">

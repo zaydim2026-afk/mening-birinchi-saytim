@@ -1,5 +1,6 @@
 import { Route, Routes, Link } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
+import SplashScreen from './components/SplashScreen.jsx';
 import Empty from './components/Empty.jsx';
 import Home from './pages/Home.jsx';
 import Catalog from './pages/Catalog.jsx';
@@ -28,7 +29,9 @@ function NotFound() {
 
 export default function App() {
   return (
-    <Routes>
+    <>
+      <SplashScreen />
+      <Routes>
       {/* Kuryer sahifasi — admin panelidan alohida, PIN siz */}
       <Route path="/kuryer" element={<Courier />} />
 
@@ -47,6 +50,7 @@ export default function App() {
         <Route path="/profil" element={<Profile />} />
         <Route path="*" element={<NotFound />} />
       </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }

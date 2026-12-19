@@ -1,6 +1,6 @@
 /* TEZ BOZOR service worker — ilova qobig'i keshlanadi, API javoblari hech qachon keshlanmaydi. */
-const CACHE = 'tezbozor-v1';
-const SHELL = ['/', '/manifest.json', '/logo.svg', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'tezbozor-v2';
+const SHELL = ['/', '/manifest.json', '/logo.png', '/logo-big.webp', '/icon-192.png', '/icon-512.png'];
 
 /* Vite dev server manbalari keshlanmaydi — aks holda yangi kod ko'rinmay qoladi. */
 const KESH_SIZ = /^\/(src|@vite|@react-refresh|node_modules)\//;
