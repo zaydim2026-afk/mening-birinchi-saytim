@@ -3,7 +3,10 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { StoreProvider } from './store/StoreContext.jsx';
+import { ornatishTaklifiniKuzat } from './pwa.js';
 import './styles.css';
+
+ornatishTaklifiniKuzat();
 
 /* PWA: ilova o'rnatiladigan bo'lishi uchun service worker ulanadi. */
 if ('serviceWorker' in navigator) {

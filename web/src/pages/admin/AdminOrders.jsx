@@ -6,7 +6,7 @@ import { CheckIcon, TelegramIcon, WhatsAppIcon } from '../../components/Icons.js
 
 function xabarMatni(order) {
   return [
-    `TEZ BOZOR — buyurtma № ${order.raqam}`,
+    `TEZ BOZOR 24/7 — buyurtma № ${order.raqam}`,
     `Mijoz: ${order.ism}`,
     `Telefon: ${order.telefon}`,
     `Manzil: ${order.manzil}`,

@@ -199,7 +199,7 @@ export default function Profile() {
         </form>
       </div>
 
-      <p className="hint center mt20">TEZ BOZOR · 30 daqiqada eshigingda</p>
+      <p className="hint center mt20">TEZ BOZOR 24/7 · 30 daqiqada eshigingda</p>
     </div>
   );
 }
