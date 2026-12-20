@@ -1807,18 +1807,6 @@ p {
   z-index: 40;
 }
 
-.adm-tabs {
-  display: flex;
-  gap: 7px;
-  overflow-x: auto;
-  padding: 4px 0 12px;
-  scrollbar-width: none;
-}
-
-.adm-tabs::-webkit-scrollbar {
-  display: none;
-}
-
 .adm-card {
   background: var(--white);
   border-radius: var(--radius);
@@ -3181,4 +3169,167 @@ p {
   .splash-hint.on {
     animation: none;
   }
+}
+
+/* ==========================================================================
+   Admin panel — parol bilan kirish, ustun menyu, ruxsatlar, otzivlar
+   ========================================================================== */
+
+.adm-kirish {
+  max-width: 360px;
+  margin: 48px auto;
+}
+
+.adm-kirish-logo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  margin-bottom: 10px;
+}
+
+/* 12 ta bo'lim yonma-yon emas — tepadan pastga ustun ro'yxat */
+.adm-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.adm-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: left;
+  transition: 0.2s var(--ease);
+}
+
+.adm-menu-item .chev {
+  color: var(--muted-2);
+}
+
+.adm-menu-item.on {
+  background: var(--green);
+  color: #fff;
+  box-shadow: var(--shadow-green);
+}
+
+.adm-menu-item.on .chev {
+  color: #fff;
+}
+
+.adm-name.col {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1;
+}
+
+.adm-ruxsat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 12px;
+}
+
+.adm-ruxsat-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.adm-ruxsat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.adm-ruxsat input {
+  accent-color: var(--green);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+/* Otzivlar — admin panelda kim yozgani bilan ko'rinadi */
+.otziv {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.otziv:last-child {
+  border-bottom: 0;
+}
+
+.otziv-tel {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.otziv-yangi {
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 900;
+  background: var(--orange-soft);
+  color: #8a5300;
+}
+
+.otziv-stars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--orange);
+  margin: 6px 0;
+}
+
+.otziv-stars-pick {
+  gap: 4px;
+  margin: 2px 0 10px;
+}
+
+.otziv-star {
+  display: inline-flex;
+  padding: 2px;
+  color: #d6d9dc;
+  transition: 0.15s var(--ease);
+}
+
+.otziv-star.on {
+  color: var(--orange);
+}
+
+.otziv-matn {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+/* Pastki qatordagi yumaloq NOK ADMIN ikonkasi */
+.bnav a img {
+  display: block;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  object-fit: cover;
 }

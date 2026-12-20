@@ -35,6 +35,22 @@ import {
   updateCourier,
   deleteCourier,
 } from './couriers.js';
+import {
+  BOLIMLAR,
+  ensureAdmins,
+  kirish,
+  chiqish,
+  tokenAdmin,
+  publicAdmin,
+  adminAuth,
+  faqatAsosiy,
+  ruxsatBormi,
+  parolOzgartiradigan,
+  createAdmin,
+  updateAdmin,
+  deleteAdmin,
+} from './admins.js';
+import { listReviews, createReview, updateReview, deleteReview } from './reviews.js';
 
 const PORT = Number(process.env.PORT) || 4000;
 /** Vercel kabi muhitlarda faqat /tmp yoziladi — aks holda API umuman ishga tushmaydi. */
@@ -51,6 +67,7 @@ app.use(express.json({ limit: '120mb' }));
 app.use(async (_req, _res, next) => {
   try {
     await initDb();
+    ensureAdmins();
     next();
   } catch (error) {
     console.warn('[baza] yuklanmadi:', error.message);
@@ -394,6 +411,15 @@ app.get('/api/orders', (req, res) => {
 
 app.get('/api/order-statuses', (_req, res) => res.json(ORDER_STATUSES));
 
+/** Mijoz profilidan otziv qoldiradi: ism, telefon, 1-5 yulduz, yozuv. */
+app.post('/api/reviews', (req, res) => {
+  try {
+    res.status(201).json(createReview(req.body || {}));
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
+
 /* ---------------------------- telegram webhook --------------------------- */
 /* Mijoz @tezyetkaz_qoqon_bot ga chek rasmini yuboradi — rasm adminga uzatiladi. */
 
@@ -429,8 +455,74 @@ app.post('/api/telegram/webhook', (req, res) => {
   });
 });
 
+/* ------------------------------ admin: kirish ---------------------------- */
+/* Parol kodda saqlanmaydi — bazadagi scrypt hash bilan solishtiriladi. */
+
+app.post('/api/admin/login', (req, res) => {
+  const parol = String(req.body?.parol || '');
+  if (!parol) return res.status(400).json({ xato: 'Parolni kiriting' });
+  const natija = kirish(parol);
+  if (!natija) return res.status(401).json({ xato: 'Parol noto‘g‘ri' });
+  return res.json({ token: natija.token, admin: publicAdmin(natija.admin) });
+});
+
+app.post('/api/admin/logout', adminAuth(), (req, res) => {
+  chiqish(String(req.headers['x-admin-token'] || '').trim());
+  return res.json({ ok: true });
+});
+
+app.get('/api/admin/me', adminAuth(), (req, res) => {
+  return res.json({ admin: publicAdmin(req.admin), bolimlar: BOLIMLAR });
+});
+
+/** Asosiy admin parolini almashtiradi: eski parol, yangi parol, tasdiqlash. */
+app.post('/api/admin/parol', adminAuth('sozlamalar'), faqatAsosiy, (req, res) => {
+  try {
+    const { eski, yangi, tasdiq } = req.body || {};
+    if (String(yangi || '') !== String(tasdiq || '')) {
+      return res.status(400).json({ xato: 'Yangi parol tasdiqlash bilan mos emas' });
+    }
+    parolOzgartiradigan(req.admin, String(eski || ''), yangi);
+    return res.json({ ok: true });
+  } catch (error) {
+    return res.status(400).json({ xato: error.message });
+  }
+});
+
+/**
+ * Qolgan admin yo'llari token va bo'lim ruxsati bilan himoyalanadi:
+ * galichkasi yo'q bo'limga admin kira olmaydi.
+ */
+const ADMIN_RUXSAT = [
+  ['/stats', ['hisobot']],
+  ['/orders', ['buyurtmalar']],
+  ['/cards', ['kartalar']],
+  ['/couriers', ['kuryerlar']],
+  ['/products', ['mahsulotlar', 'sklad']],
+  ['/upload', ['mahsulotlar', 'banner', 'sozlamalar']],
+  ['/banners', ['banner']],
+  ['/marquee', ['marquee']],
+  ['/settings', ['sozlamalar']],
+  ['/yetkazish', ['yetkazish']],
+  ['/telegram', ['sozlamalar']],
+  ['/reviews', ['otzivlar']],
+  ['/admins', ['adminlar']],
+];
+
+app.use('/api/admin', (req, res, next) => {
+  const admin = tokenAdmin(String(req.headers['x-admin-token'] || '').trim());
+  if (!admin) {
+    return res.status(401).json({ xato: 'Parolni qayta kiriting', kirish_kerak: true });
+  }
+  const qoida = ADMIN_RUXSAT.find(([yol]) => req.path.startsWith(yol));
+  if (qoida && !ruxsatBormi(admin, ...qoida[1])) {
+    return res.status(403).json({ xato: 'Bu bo‘limga ruxsat yo‘q' });
+  }
+  req.admin = admin;
+  return next();
+});
+
 /* ---------------------------------- admin -------------------------------- */
-/* Admin panel parolsiz ochiq (do'kon egasi tanlovi). */
 
 app.get('/api/admin/stats', (_req, res) => {
   const products = getDb().products;
@@ -728,6 +820,14 @@ app.post('/api/admin/marquee', (req, res) => {
   return res.status(201).json(item);
 });
 
+/* Chegirma qatorini yoqish/o'chirish — buning uchun marquee ruxsati yetarli. */
+app.patch('/api/admin/marquee-faol', (req, res) => {
+  const marquee = getDb().settings.marquee;
+  marquee.faol = Boolean(req.body?.faol);
+  save();
+  res.json({ ok: true, faol: marquee.faol });
+});
+
 app.patch('/api/admin/marquee/:id', (req, res) => {
   const body = req.body || {};
   const marquee = getDb().settings.marquee;
@@ -795,6 +895,18 @@ app.patch('/api/admin/settings', (req, res) => {
   }
   save();
   res.json({ ok: true });
+});
+
+/* Yetkazib berish bo'limi — sozlamalardan faqat yetkazish narxi ochiladi. */
+app.get('/api/admin/yetkazish', (_req, res) => {
+  res.json({ narx: Number(getDb().settings.yetkazish_narxi) || 0 });
+});
+
+app.patch('/api/admin/yetkazish', (req, res) => {
+  const db = getDb();
+  db.settings.yetkazish_narxi = Math.max(0, Number(req.body?.narx) || 0);
+  save();
+  res.json({ ok: true, narx: db.settings.yetkazish_narxi });
 });
 
 app.get('/api/admin/settings', (_req, res) => {
@@ -884,6 +996,62 @@ app.post('/api/admin/upload', (req, res) => {
   const name = `p-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
   fs.writeFileSync(path.join(UPLOAD_DIR, name), Buffer.from(match[2], 'base64'));
   return res.json({ rasm: `/api/uploads/${name}` });
+});
+
+/* ---------------------------- admin: adminlar ---------------------------- */
+/* Admin qo'shish, o'chirish va ruxsatlarni almashtirish faqat asosiy adminda. */
+
+app.get('/api/admin/admins', faqatAsosiy, (_req, res) => {
+  res.json({ adminlar: getDb().admins.map(publicAdmin), bolimlar: BOLIMLAR });
+});
+
+app.post('/api/admin/admins', faqatAsosiy, (req, res) => {
+  try {
+    res.status(201).json(publicAdmin(createAdmin(req.body || {})));
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
+
+app.patch('/api/admin/admins/:id', faqatAsosiy, (req, res) => {
+  try {
+    res.json(publicAdmin(updateAdmin(req.params.id, req.body || {})));
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
+
+app.delete('/api/admin/admins/:id', faqatAsosiy, (req, res) => {
+  try {
+    deleteAdmin(req.params.id);
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
+
+/* ---------------------------- admin: otzivlar ---------------------------- */
+
+app.get('/api/admin/reviews', (_req, res) => {
+  const otzivlar = listReviews();
+  res.json({ otzivlar, yangi: otzivlar.filter((o) => o.yangi).length });
+});
+
+app.patch('/api/admin/reviews/:id', (req, res) => {
+  try {
+    res.json(updateReview(req.params.id, req.body || {}));
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
+});
+
+app.delete('/api/admin/reviews/:id', (req, res) => {
+  try {
+    deleteReview(req.params.id);
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(400).json({ xato: error.message });
+  }
 });
 
 app.use('/api/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));

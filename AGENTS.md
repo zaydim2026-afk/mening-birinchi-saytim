@@ -30,11 +30,27 @@ docker compose -f docker-compose.base44.yml up -d --build
 
 ## Admin panel
 
-`/admin` — mijoz menyusida havola yo'q, faqat manzil orqali ochiladi va PIN so'raydi: `1234`.
-PIN to'g'ri bo'lsa sessiya davomida (sessionStorage) jadval ochiladi.
+`/admin` — pastki menyudagi yumaloq NOK ADMIN ikonkasi (profil yonida, tagida ADMIN yozuvi)
+yoki manzil orqali ochiladi va parol so'raydi. Parol kodda saqlanmaydi: `server/src/admins.js`
+parolni scrypt hash bilan tekshiradi, sessiya tokeni `X-Admin-Token` sarlavhasida yuboriladi
+(sessionStorage). Birinchi ishga tushirishda asosiy admin `1234` paroli bilan yaratiladi
+(bazada faqat hash) — Sozlamalar > "Parolni o'zgartirish" dan almashtiriladi.
 
-Admin imkoniyatlari: mahsulot qo'shish/o'chirish, narx va eski narx (chegirma),
-kategoriya o'zgartirish, "Tugadi" tugmasi, buyurtmalar va holat, kunlik hisobot, banner.
+Admin panelda 12 ta bo'lim tepadan pastga ustun ro'yxat bo'lib turadi: Mahsulotlar, Buyurtmalar,
+Sklad, To'lov kartalari, Kuryerlar, Yetkazib berish, Banner / Reklama, Chegirma qatori,
+Kunlik hisobot, Sozlamalar, Otzivlar, Adminlar.
+
+Adminlar bo'limida asosiy admin yangi admin qo'shadi (ism, telefon, vaqtinchalik parol) va
+12 bo'limning har biriga galichka bilan ruxsat beradi; ruxsat keyin ham almashtiriladi.
+Galichka yo'q bo'lim yangi adminga ko'rinmaydi, server ham o'sha yo'llarga 403 qaytaradi
+(`ADMIN_RUXSAT` jadvali `server/src/index.js` da). Admin qo'shish/o'chirish, ruxsat berish va
+parol o'zgartirish faqat asosiy adminda. Yetkazib berish va Chegirma qatori bo'limlari umumiy
+`/api/admin/settings` ni emas, o'z yo'llarini (`/api/admin/yetkazish`, `/api/admin/marquee-faol`)
+ishlatadi — ruxsatlar aralashmasin.
+
+Otzivlar: mijoz Profil sahifasida ism, telefon, 1-5 yulduz va yozuv qoldiradi
+(`POST /api/reviews`). Admin panelda otziv kim yozgani bilan ko'rinadi, yangisida "Yangi"
+yorlig'i turadi.
 
 ## Muhim qoidalar
 

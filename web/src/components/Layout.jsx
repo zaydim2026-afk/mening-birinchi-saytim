@@ -107,6 +107,14 @@ export default function Layout() {
         <NavLink to="/profil" className={({ isActive }) => (isActive ? 'active' : '')}>
           <UserIcon size={21} /> Profil
         </NavLink>
+        <Link
+          to="/admin"
+          className={`bnav-admin ${pathname.startsWith('/admin') ? 'active' : ''}`}
+          aria-label="Admin panel"
+        >
+          <img src="/admin-icon-192.png" alt="" width="21" height="21" />
+          ADMIN
+        </Link>
       </nav>
     </>
   );

@@ -46,15 +46,20 @@ export const api = {
     }).then(parse),
 };
 
-/** Admin panel parolsiz ochiq — token yuborilmaydi. */
+/** Har bir admin so'rovi serverdagi sessiya tokeni bilan yuboriladi. */
 async function adminFetch(url, options = {}) {
   const res = await fetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      'X-Admin-Token': adminToken(),
       ...(options.headers || {}),
     },
   });
+  if (res.status === 401) {
+    setAdminToken('');
+    window.dispatchEvent(new Event('tezbozor:admin-chiqish'));
+  }
   return parse(res);
 }
 
@@ -65,11 +70,12 @@ export const adminApi = {
   del: (url) => adminFetch(url, { method: 'DELETE' }),
 };
 
+/** Sessiya tokeni — brauzer yopilganda o'chadi. */
 export function adminToken() {
-  return localStorage.getItem(TOKEN_KEY) || '';
+  return sessionStorage.getItem(TOKEN_KEY) || '';
 }
 
 export function setAdminToken(token) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+  if (token) sessionStorage.setItem(TOKEN_KEY, token);
+  else sessionStorage.removeItem(TOKEN_KEY);
 }
