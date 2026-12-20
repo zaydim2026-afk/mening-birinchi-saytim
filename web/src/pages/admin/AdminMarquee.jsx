@@ -141,7 +141,7 @@ export default function AdminMarquee() {
   const qatorniAlmashtir = async () => {
     const faol = !marquee.faol;
     try {
-      await adminApi.patch('/api/admin/settings', { marquee: { faol } });
+      await adminApi.patch('/api/admin/marquee-faol', { faol });
       setMarquee((m) => ({ ...m, faol }));
       setXabar(faol ? 'Chegirma qatori yoqildi ✓' : 'Chegirma qatori o‘chirildi');
     } catch (err) {

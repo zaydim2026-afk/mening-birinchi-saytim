@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store/StoreContext.jsx';
 import { useApi } from '../lib/useApi.js';
+import { api } from '../lib/api.js';
 import { faqatRaqam, sanaVaqt, telefonKorinish } from '../lib/format.js';
 import { ORDER_STATUSES } from '../lib/categories.js';
 import {
@@ -11,6 +12,7 @@ import {
   PercentIcon,
   PhoneIcon,
   PinIcon,
+  StarIcon,
   TrashIcon,
   UserIcon,
 } from '../components/Icons.jsx';
@@ -28,6 +30,14 @@ export default function Profile() {
   const [tel, setTel] = useState(telefon || '+998 ');
   const [manzil, setManzil] = useState('');
   const [ochiq, setOchiq] = useState(null);
+  const [otziv, setOtziv] = useState({ ism: '', telefon: telefon || '', matn: '' });
+  const [yulduz, setYulduz] = useState(0);
+  const [otzivBusy, setOtzivBusy] = useState(false);
+
+  useEffect(() => {
+    if (!telefon) return;
+    setOtziv((o) => (o.telefon ? o : { ...o, telefon }));
+  }, [telefon]);
 
   const { data: orders } = useApi(
     telefon ? `/api/orders?telefon=${encodeURIComponent(telefon)}` : '/api/orders?telefon=__yoq__',
@@ -46,6 +56,27 @@ export default function Profile() {
     manzilQoshish(manzil.trim());
     setManzil('');
     return xabar('Manzil saqlandi');
+  };
+
+  const otzivYubor = async (e) => {
+    e.preventDefault();
+    if (otzivBusy) return;
+    setOtzivBusy(true);
+    try {
+      await api.post('/api/reviews', {
+        ism: otziv.ism,
+        telefon: otziv.telefon || telefon,
+        yulduz,
+        matn: otziv.matn,
+      });
+      xabar('Otzivingiz yuborildi. Rahmat!');
+      setOtziv({ ism: '', telefon: otziv.telefon || telefon, matn: '' });
+      setYulduz(0);
+    } catch (err) {
+      xabar(err.message, true);
+    } finally {
+      setOtzivBusy(false);
+    }
   };
 
   return (
@@ -195,6 +226,57 @@ export default function Profile() {
           />
           <button type="submit" className="mini-btn green">
             Qo’shish
+          </button>
+        </form>
+      </div>
+
+      <div className="form">
+        <b style={{ fontSize: 15 }}>Otziv qoldirish</b>
+        <p className="hint" style={{ margin: '4px 0 10px' }}>
+          Xizmatimiz haqida fikringizni yozib qoldiring.
+        </p>
+        <form onSubmit={otzivYubor} className="form">
+          <label className="field">
+            <span>Ism</span>
+            <input
+              value={otziv.ism}
+              onChange={(e) => setOtziv({ ...otziv, ism: e.target.value })}
+              placeholder="Ismingiz"
+            />
+          </label>
+          <label className="field">
+            <span>Telefon</span>
+            <input
+              value={otziv.telefon}
+              onChange={(e) => setOtziv({ ...otziv, telefon: e.target.value })}
+              placeholder="+998 90 123 45 67"
+              inputMode="tel"
+            />
+          </label>
+          <div className="otziv-stars otziv-stars-pick">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                type="button"
+                key={n}
+                className={`otziv-star ${n <= yulduz ? 'on' : ''}`}
+                onClick={() => setYulduz(n)}
+                aria-label={`${n} yulduz`}
+              >
+                <StarIcon size={26} filled={n <= yulduz} />
+              </button>
+            ))}
+          </div>
+          <label className="field">
+            <span>Yozuv</span>
+            <textarea
+              rows={3}
+              value={otziv.matn}
+              onChange={(e) => setOtziv({ ...otziv, matn: e.target.value })}
+              placeholder="Fikringizni yozing"
+            />
+          </label>
+          <button type="submit" className="btn btn-primary btn-block" disabled={otzivBusy}>
+            {otzivBusy ? 'Yuborilmoqda…' : 'Otziv yuborish'}
           </button>
         </form>
       </div>

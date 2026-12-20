@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeftIcon } from '../components/Icons.jsx';
+import { ArrowLeftIcon, ChevronRightIcon } from '../components/Icons.jsx';
+import { adminApi, adminToken, setAdminToken } from '../lib/api.js';
+import { ADMIN_BOLIMLAR, bolimKorinadi } from '../lib/adminSections.js';
 import ProductAdmin from './admin/ProductAdmin.jsx';
 import AdminOrders from './admin/AdminOrders.jsx';
 import AdminDashboard from './admin/AdminDashboard.jsx';
@@ -11,110 +13,165 @@ import AdminMarquee from './admin/AdminMarquee.jsx';
 import AdminCards from './admin/AdminCards.jsx';
 import AdminCouriers from './admin/AdminCouriers.jsx';
 import AdminDelivery from './admin/AdminDelivery.jsx';
+import AdminReviews from './admin/AdminReviews.jsx';
+import AdminAdmins from './admin/AdminAdmins.jsx';
 
-const TABS = [
-  { kalit: 'mahsulotlar', nom: 'Mahsulotlar' },
-  { kalit: 'buyurtmalar', nom: 'Buyurtmalar' },
-  { kalit: 'sklad', nom: 'Sklad' },
-  { kalit: 'kartalar', nom: 'To‘lov kartalari' },
-  { kalit: 'kuryerlar', nom: 'Kuryerlar' },
-  { kalit: 'yetkazish', nom: 'Yetkazib berish' },
-  { kalit: 'banner', nom: 'Banner / Reklama' },
-  { kalit: 'marquee', nom: 'Chegirma qatori' },
-  { kalit: 'hisobot', nom: 'Kunlik hisobot' },
-  { kalit: 'sozlamalar', nom: 'Sozlamalar' },
-];
+const BOLIMLAR = {
+  mahsulotlar: ProductAdmin,
+  buyurtmalar: AdminOrders,
+  sklad: AdminSklad,
+  kartalar: AdminCards,
+  kuryerlar: AdminCouriers,
+  yetkazish: AdminDelivery,
+  banner: AdminBanner,
+  marquee: AdminMarquee,
+  hisobot: AdminDashboard,
+  sozlamalar: AdminSettings,
+  otzivlar: AdminReviews,
+  adminlar: AdminAdmins,
+};
 
-const PIN = '1234';
-const PIN_KEY = 'tezbozor_admin_pin_ok';
-
-export default function Admin() {
-  const [tab, setTab] = useState('mahsulotlar');
-  const [ruxsat, setRuxsat] = useState(() => sessionStorage.getItem(PIN_KEY) === '1');
-  const [pin, setPin] = useState('');
+/** Parol serverdagi hash bilan tekshiriladi — kodda saqlanmaydi. */
+function Kirish({ onKirgan }) {
+  const [parol, setParol] = useState('');
   const [xato, setXato] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const kirish = (e) => {
+  const yubor = async (e) => {
     e.preventDefault();
-    if (pin.trim() !== PIN) {
-      setXato('PIN noto‘g‘ri');
-      setPin('');
+    if (!parol.trim()) {
+      setXato('Parolni kiriting');
       return;
     }
-    sessionStorage.setItem(PIN_KEY, '1');
+    setBusy(true);
     setXato('');
-    setRuxsat(true);
+    try {
+      const res = await adminApi.post('/api/admin/login', { parol: parol.trim() });
+      setAdminToken(res.token);
+      onKirgan(res.admin);
+    } catch (err) {
+      setXato(err.message);
+      setParol('');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  if (!ruxsat) {
+  return (
+    <div className="page">
+      <div className="adm-card adm-kirish">
+        <img src="/admin-logo.png" alt="NOK ADMIN" className="adm-kirish-logo" />
+        <b style={{ fontSize: 16 }}>Admin panel</b>
+        <p className="hint" style={{ margin: '6px 0 12px' }}>
+          Parolni kiriting
+        </p>
+        <form onSubmit={yubor} className="form">
+          <label className="field">
+            <span>Parol</span>
+            <input
+              type="password"
+              value={parol}
+              onChange={(e) => setParol(e.target.value)}
+              placeholder="••••"
+              autoFocus
+            />
+          </label>
+          {xato && <div className="notice">{xato}</div>}
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+            {busy ? 'Tekshirilmoqda…' : 'Kirish'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default function Admin() {
+  const [admin, setAdmin] = useState(null);
+  const [tekshirilmoqda, setTekshirilmoqda] = useState(Boolean(adminToken()));
+  const [tab, setTab] = useState('mahsulotlar');
+
+  useEffect(() => {
+    if (!adminToken()) return;
+    adminApi
+      .get('/api/admin/me')
+      .then((res) => setAdmin(res.admin))
+      .catch(() => setAdmin(null))
+      .finally(() => setTekshirilmoqda(false));
+  }, []);
+
+  // Token muddati tugasa yoki chiqilsa — qayta parol so'raladi.
+  useEffect(() => {
+    const chiq = () => setAdmin(null);
+    window.addEventListener('tezbozor:admin-chiqish', chiq);
+    return () => window.removeEventListener('tezbozor:admin-chiqish', chiq);
+  }, []);
+
+  // Ruxsati yo'q bo'lim ochiq qolmasin.
+  useEffect(() => {
+    if (!admin || bolimKorinadi(admin, tab)) return;
+    const birinchi = ADMIN_BOLIMLAR.find((b) => bolimKorinadi(admin, b.kalit));
+    if (birinchi) setTab(birinchi.kalit);
+  }, [admin, tab]);
+
+  const chiqish = async () => {
+    try {
+      await adminApi.post('/api/admin/logout', {});
+    } catch {
+      // token allaqachon yaroqsiz bo'lsa ham chiqamiz
+    }
+    setAdminToken('');
+    setAdmin(null);
+  };
+
+  if (tekshirilmoqda) {
     return (
       <div className="page">
-        <div className="adm-card" style={{ maxWidth: 360, margin: '48px auto' }}>
-          <b style={{ fontSize: 16 }}>Admin panel</b>
-          <p className="hint" style={{ margin: '6px 0 12px' }}>
-            PIN kodni kiriting
-          </p>
-          <form onSubmit={kirish} className="form">
-            <label className="field">
-              <span>PIN</span>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                placeholder="••••"
-                autoFocus
-              />
-            </label>
-            {xato && <div className="notice">{xato}</div>}
-            <button type="submit" className="btn btn-primary btn-block">
-              Kirish
-            </button>
-          </form>
-        </div>
+        <p className="hint center mt20">Tekshirilmoqda…</p>
       </div>
     );
   }
 
+  if (!admin) return <Kirish onKirgan={setAdmin} />;
+
+  const korinadigan = ADMIN_BOLIMLAR.filter((b) => bolimKorinadi(admin, b.kalit));
+  const Komponent = BOLIMLAR[tab];
+
   return (
     <div className="page">
       <div className="adm-top">
-        <img src="/logo.png" alt="NOK" className="adm-logo" width="46" height="46" />
+        <img src="/admin-logo.png" alt="NOK ADMIN" className="adm-logo" width="46" height="46" />
         <div className="adm-top-title">
           <h1 className="page-title">Admin panel</h1>
-          <p className="page-sub">TEZ BOZOR 24/7 boshqaruvi</p>
+          <p className="page-sub">
+            {admin.ism} · {admin.asosiy ? 'Asosiy admin' : 'Admin'}
+          </p>
         </div>
         <div className="adm-top-actions">
+          <button type="button" className="btn btn-ghost adm-btn" onClick={chiqish}>
+            Chiqish
+          </button>
           <Link to="/" className="btn btn-ghost adm-btn">
-            <ArrowLeftIcon size={18} /> Bosh sahifaga qaytish
+            <ArrowLeftIcon size={18} /> Bosh sahifa
           </Link>
         </div>
       </div>
 
-      <div className="adm-tabs">
-        {TABS.map((t) => (
+      <nav className="adm-menu" aria-label="Admin bo‘limlari">
+        {korinadigan.map((b) => (
           <button
-            key={t.kalit}
+            key={b.kalit}
             type="button"
-            className={`chip ${tab === t.kalit ? 'on' : ''}`}
-            onClick={() => setTab(t.kalit)}
+            className={`adm-menu-item ${tab === b.kalit ? 'on' : ''}`}
+            onClick={() => setTab(b.kalit)}
           >
-            {t.nom}
+            <span>{b.nom}</span>
+            <ChevronRightIcon size={16} className="chev" />
           </button>
         ))}
-      </div>
+      </nav>
 
-      {tab === 'mahsulotlar' && <ProductAdmin />}
-      {tab === 'buyurtmalar' && <AdminOrders />}
-      {tab === 'sklad' && <AdminSklad />}
-      {tab === 'kartalar' && <AdminCards />}
-      {tab === 'kuryerlar' && <AdminCouriers />}
-      {tab === 'yetkazish' && <AdminDelivery />}
-      {tab === 'banner' && <AdminBanner />}
-      {tab === 'marquee' && <AdminMarquee />}
-      {tab === 'hisobot' && <AdminDashboard />}
-      {tab === 'sozlamalar' && <AdminSettings />}
+      {Komponent && <Komponent admin={admin} />}
     </div>
   );
 }

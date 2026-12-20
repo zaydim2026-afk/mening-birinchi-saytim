@@ -11,7 +11,10 @@ function faylDataUrl(file) {
   });
 }
 
-export default function AdminSettings() {
+export default function AdminSettings({ admin }) {
+  const [parol, setParol] = useState({ eski: '', yangi: '', tasdiq: '' });
+  const [parolXabar, setParolXabar] = useState('');
+  const [parolBusy, setParolBusy] = useState(false);
   const [telegram, setTelegram] = useState({
     token: '',
     chatId: '',
@@ -62,6 +65,26 @@ export default function AdminSettings() {
     }
   };
 
+  /** Asosiy admin parolini almashtiradi — tekshiruv serverda hash bilan bo'ladi. */
+  const parolniOzgartir = async (e) => {
+    e.preventDefault();
+    setParolXabar('');
+    if (parol.yangi !== parol.tasdiq) {
+      setParolXabar('Yangi parol tasdiqlash bilan mos emas');
+      return;
+    }
+    setParolBusy(true);
+    try {
+      await adminApi.post('/api/admin/parol', parol);
+      setParolXabar('Parol o‘zgartirildi ✓');
+      setParol({ eski: '', yangi: '', tasdiq: '' });
+    } catch (err) {
+      setParolXabar(err.message);
+    } finally {
+      setParolBusy(false);
+    }
+  };
+
   const testTelegram = async () => {
     setXabar('');
     try {
@@ -109,7 +132,48 @@ export default function AdminSettings() {
   const ulangan = Boolean(telegram.chatId) && (telegram.token_belirlangan || Boolean(telegram.token));
 
   return (
-    <form onSubmit={saqla}>
+    <>
+      {admin?.asosiy && (
+        <form className="adm-card" onSubmit={parolniOzgartir}>
+          <b style={{ fontSize: 15 }}>Parolni o‘zgartirish</b>
+          <p className="hint" style={{ margin: '6px 0 10px' }}>
+            Parol serverda hash qilib saqlanadi. Faqat asosiy admin parolni almashtira oladi.
+          </p>
+          <label className="field">
+            <span>Eski parol</span>
+            <input
+              type="password"
+              value={parol.eski}
+              onChange={(e) => setParol({ ...parol, eski: e.target.value })}
+              placeholder="••••"
+            />
+          </label>
+          <label className="field">
+            <span>Yangi parol</span>
+            <input
+              type="password"
+              value={parol.yangi}
+              onChange={(e) => setParol({ ...parol, yangi: e.target.value })}
+              placeholder="Kamida 4 belgi"
+            />
+          </label>
+          <label className="field">
+            <span>Tasdiqlash</span>
+            <input
+              type="password"
+              value={parol.tasdiq}
+              onChange={(e) => setParol({ ...parol, tasdiq: e.target.value })}
+              placeholder="Yangi parolni takrorlang"
+            />
+          </label>
+          {parolXabar && <div className="notice">{parolXabar}</div>}
+          <button type="submit" className="mini-btn green" disabled={parolBusy}>
+            {parolBusy ? 'Saqlanmoqda…' : 'Parolni o‘zgartirish'}
+          </button>
+        </form>
+      )}
+
+      <form onSubmit={saqla}>
       <div className="adm-card">
         <b style={{ fontSize: 15 }}>Do‘kon ma’lumotlari</b>
         <p className="hint" style={{ margin: '6px 0 10px' }}>
@@ -243,6 +307,7 @@ export default function AdminSettings() {
       <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
         {busy ? 'Saqlanmoqda…' : 'Sozlamalarni saqlash'}
       </button>
-    </form>
+      </form>
+    </>
   );
 }

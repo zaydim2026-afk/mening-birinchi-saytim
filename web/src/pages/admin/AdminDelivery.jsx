@@ -10,8 +10,8 @@ export default function AdminDelivery() {
 
   useEffect(() => {
     adminApi
-      .get('/api/admin/settings')
-      .then((s) => setNarx(String(Number(s.yetkazish_narxi) || 0)))
+      .get('/api/admin/yetkazish')
+      .then((s) => setNarx(String(Number(s.narx) || 0)))
       .catch((err) => setXabar(err.message));
   }, []);
 
@@ -20,7 +20,7 @@ export default function AdminDelivery() {
     setBusy(true);
     setXabar('');
     try {
-      await adminApi.patch('/api/admin/settings', { yetkazish_narxi: Number(narx) || 0 });
+      await adminApi.patch('/api/admin/yetkazish', { narx: Number(narx) || 0 });
       setXabar('Saqlandi ✓ Savatda darhol yangilanadi');
     } catch (err) {
       setXabar(err.message);

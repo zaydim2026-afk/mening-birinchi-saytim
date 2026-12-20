@@ -76,6 +76,9 @@ function freshDb() {
   return {
     products,
     orders: [],
+    reviews: [],
+    admins: [],
+    admin_sessions: [],
     settings: {
       ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
       cards,
@@ -87,6 +90,8 @@ function freshDb() {
     nextBanner: 2,
     nextCard: Math.max(0, ...cards.map((c) => Number(c.id) || 0)) + 1,
     nextCourier: 1,
+    nextReview: 1,
+    nextAdmin: 1,
   };
 }
 
@@ -94,6 +99,9 @@ function normalize(parsed) {
   db = {
     products: Array.isArray(parsed.products) ? parsed.products : [],
     orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+    reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
+    admins: Array.isArray(parsed.admins) ? parsed.admins : [],
+    admin_sessions: Array.isArray(parsed.admin_sessions) ? parsed.admin_sessions : [],
     settings: {
       ...DEFAULT_SETTINGS,
       ...(parsed.settings || {}),
@@ -104,6 +112,8 @@ function normalize(parsed) {
     nextBanner: Number(parsed.nextBanner) || 1,
     nextCard: Number(parsed.nextCard) || 1,
     nextCourier: Number(parsed.nextCourier) || 1,
+    nextReview: Number(parsed.nextReview) || 1,
+    nextAdmin: Number(parsed.nextAdmin) || 1,
   };
   return db;
 }
